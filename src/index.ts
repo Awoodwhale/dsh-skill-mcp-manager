@@ -45,6 +45,7 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   statSync,
   writeFileSync,
@@ -144,6 +145,8 @@ export const Config = Object.assign((value) => validateConfig(value), {
 
 export const inject = ['skills', 'tools', 'agents']
 
+const errorMessage = (error) => (error instanceof Error ? error.message : String(error))
+
 /**
  * 宿主侧的包要从 dsh 自己的安装里取，不能是本插件的依赖：插件被装进 profile 时，
  * profile 的 node_modules 里只有插件自己，`@deepseek-ai/*` 都由宿主提供。
@@ -165,7 +168,15 @@ const hostModule = (specifier) => {
   }
 }
 
-const { scopeOf } = hostModule('@deepseek-ai/dsh-scope')
+/**
+ * `scopeOf` 从 dsh 安装里取，而且要等真正用到时再解析：包被单独 import（测试、打包
+ * 冒烟）时机器上未必装着 dsh，顶层解析会让模块加载直接失败。
+ */
+let scopeModule
+const scopeOf = (context) => {
+  scopeModule ??= hostModule('@deepseek-ai/dsh-scope')
+  return scopeModule.scopeOf(context)
+}
 
 const HOME = homedir()
 // 与宿主一致：空白的 DSH_HOME 当作没设置
@@ -203,8 +214,6 @@ function readPluginInfo() {
     return { name: 'skill-mcp-manager', version: '0.0.0', origin: 'local', modulePath: '' }
   }
 }
-
-const errorMessage = (error) => (error instanceof Error ? error.message : String(error))
 
 // ─────────────────────────────────────────────────────────── store
 
@@ -255,15 +264,39 @@ export const persist = (store, storePath) => {
   return next
 }
 
+/** A path with its directory resolved to a real path; the file itself may not exist yet. */
+const canonical = (path) => {
+  try {
+    return join(realpathSync(dirname(path)), basename(path))
+  } catch {
+    return path
+  }
+}
+
 /** The file the model must not rewrite: it holds the records the page edits. */
 export const storeGuardReason = (execution, storePath, cwd) => {
   const name = String(execution?.name ?? '')
-  if (name !== 'write' && name !== 'edit' && name !== 'multi_edit') return undefined
-  const args = execution?.args ?? {}
+  const reason = `skill 与 MCP 记录 ${storePath} 归设置页管理`
+  // 0.3.0 的 ToolExecutionInput 把参数放在 `arguments`；`args` 是旧版本的名字。
+  const args = execution?.arguments ?? execution?.args ?? {}
+  const base = cwd ?? process.cwd()
+  /**
+   * 两边都过一遍真实路径再比：`/tmp` 这类目录在 macOS 上是指向 `/private/tmp` 的软链，
+   * 工具按真实路径落盘，而记录路径是配置里写的字符串，直接比字符串会漏判。
+   */
+  const same = (path) => path === storePath || canonical(path) === canonical(storePath)
+  if (name === 'apply_patch') {
+    const patch = typeof args.patch === 'string' ? args.patch : ''
+    if (patch === '') return undefined
+    if (patch.includes(storePath) || patch.includes(canonical(storePath))) return reason
+    for (const match of patch.matchAll(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gmu)) {
+      if (same(resolve(base, match[1].trim()))) return reason
+    }
+    return undefined
+  }
+  if (name !== 'write' && name !== 'edit' && name !== 'multi_edit' && name !== 'str_replace_editor') return undefined
   const target = typeof args.path === 'string' ? args.path : typeof args.file_path === 'string' ? args.file_path : ''
-  if (target === '') return undefined
-  const absolute = resolve(cwd ?? process.cwd(), target)
-  return absolute === storePath ? `skill 与 MCP 记录 ${storePath} 归设置页管理` : undefined
+  return target === '' ? undefined : same(resolve(base, target)) ? reason : undefined
 }
 
 // ─────────────────────────────────────────────────────────── sessions
@@ -346,13 +379,24 @@ const recentSessionFiles = (cacheDir) => {
   for (const file of files.slice(0, 100)) {
     try {
       const parsed = JSON.parse(readFileSync(file.path, 'utf8'))
-      const header = parsed?.header ?? parsed ?? {}
-      const id = typeof header.id === 'string' ? header.id : basename(file.path, '.json')
+      // 0.3.0 的投影缓存是 { version, record: { identity, rows } }；0.2.x 直接存 header。
+      const legacy = parsed?.header ?? (parsed?.record === undefined ? parsed : undefined) ?? {}
+      const identity = parsed?.record?.identity ?? {}
+      const titleRow = parsed?.record?.rows?.titleSnapshot?.val ?? parsed?.record?.rows?.title?.val
+      const id = typeof legacy.id === 'string'
+        ? legacy.id
+        : typeof identity.id === 'string' ? identity.id : basename(file.path, '.json')
       if (id === '') continue
+      const title = typeof legacy.title === 'string'
+        ? legacy.title
+        : typeof titleRow === 'object' && titleRow !== null && typeof titleRow.title === 'string'
+          ? titleRow.title
+          : typeof titleRow === 'string' ? titleRow : ''
+      const cwd = typeof legacy.cwd === 'string' ? legacy.cwd : typeof identity.cwd === 'string' ? identity.cwd : ''
       rows.push({
         id,
-        title: typeof header.title === 'string' ? header.title : '',
-        cwd: typeof header.cwd === 'string' ? resolve(header.cwd) : '',
+        title,
+        cwd: cwd === '' ? '' : resolve(cwd),
         updatedAt: file.modified,
       })
     } catch {
@@ -538,6 +582,29 @@ export function apply(ctx, config = {}) {
     ? resolve(config.storePath)
     : STORE_FILE
   const mountEnabled = config?.mount !== false
+  /** 宿主默认工作目录：0.3.0 的 workingDirectory 用 defaultDirectory 取代了 current()。 */
+  const hostWorkingDirectory = () => {
+    try {
+      const service = ctx.get('workingDirectory')
+      if (typeof service?.defaultDirectory === 'string' && service.defaultDirectory !== '') return service.defaultDirectory
+    } catch {
+      /* the service is optional and absent in headless compositions */
+    }
+    return process.cwd()
+  }
+  /** 一次工具调用所在会话的目录；相对路径要按它解析，而不是按宿主默认目录。 */
+  const cwdOfExecution = (execution) => {
+    try {
+      const session = execution?.agent?.session
+      if (session !== undefined) {
+        const dir = ctx.get('workingDirectory')?.get?.(session)
+        if (typeof dir === 'string' && dir !== '') return dir
+      }
+    } catch {
+      /* fall back to the host default */
+    }
+    return hostWorkingDirectory()
+  }
   try {
     mkdirSync(dirname(storePath), { recursive: true })
   } catch (error) {
@@ -691,6 +758,20 @@ export function apply(ctx, config = {}) {
         warn(`${label} 启动失败`, error)
       })
     return fiber
+  }
+
+  /**
+   * Wait until every mount of one session finished activating. 0.3.0 的 mcp-client
+   * 在 apply 里等到连接与首批工具都发布之后才完成激活，agent/created 监听器是被
+   * 等待的，所以在这里等它，会话的第一步就能看见这些工具。
+   */
+  const mountsSettled = async (sessionId) => {
+    const pending = []
+    for (const mount of mounts.values()) {
+      if (mount.sessionId !== sessionId || mount.fiber === undefined) continue
+      pending.push(Promise.resolve().then(() => mount.fiber.await()).catch(() => {}))
+    }
+    await Promise.all(pending)
   }
 
   /** A skill provider row: registered synchronously, so it is live before this returns. */
@@ -905,9 +986,10 @@ export function apply(ctx, config = {}) {
   const toolNamesFor = (mountName, sessionId = '') => {
     try {
       const scopeKey = sessionId === '' ? undefined : scopeKeys.get(sessionId)
-      const schemas = ctx.tools?.schemas?.(scopeKey) ?? []
+      // 0.3.0 起工具注册表只公开 get/getAll；schemas() 已移除。
+      const definitions = ctx.tools?.getAll?.(scopeKey) ?? []
       const prefix = `mcp__${mountName}__`
-      return schemas.filter((schema) => typeof schema?.name === 'string' && schema.name.startsWith(prefix)).map((schema) => schema.name)
+      return definitions.filter((tool) => typeof tool?.name === 'string' && tool.name.startsWith(prefix)).map((tool) => tool.name)
     } catch {
       return []
     }
@@ -1419,12 +1501,9 @@ export function apply(ctx, config = {}) {
     projects() {
       const current = currentStore()
       const sessions = collectSessions({ store: current, agents: liveAgents(), cacheDir: SESSION_CACHE_DIR, titleOf })
-      let cwd = ''
-      try {
-        cwd = ctx.get('workingDirectory')?.current?.() ?? process.cwd()
-      } catch {
-        cwd = process.cwd()
-      }
+      // 0.3.0 的 workingDirectory 只提供 defaultDirectory 与按会话读取的 get()；
+      // 这里没有具体会话，取宿主默认目录。
+      const cwd = hostWorkingDirectory()
       return { projects: collectProjects({ store: current, sessions, cwd }) }
     },
 
@@ -1436,27 +1515,24 @@ export function apply(ctx, config = {}) {
   // ── guard the store against the model's own write tools
   ctx.effect(() => ctx.tools.guard((execution) => {
     try {
-      let cwd = ''
-      try {
-        cwd = ctx.get('workingDirectory')?.current?.() ?? process.cwd()
-      } catch {
-        cwd = process.cwd()
-      }
-      return storeGuardReason(execution, storePath, cwd)
+      return storeGuardReason(execution, storePath, cwdOfExecution(execution))
     } catch {
       return undefined
     }
   }), 'capabilities store guard')
 
   // ── agent lifecycle: attach project/session children to each agent's own context
-  ctx.on('agent/created', function (payload) {
+  ctx.on('agent/created', async function (payload) {
     const agent = payload?.agent ?? this
     if (agent === undefined) return
     try {
       attachAgent(agent)
     } catch (error) {
       warn('无法为该会话挂载能力', error)
+      return
     }
+    // 会话的第一轮请求在监听器返回之后才组装，先等 MCP 连接把工具发出来。
+    await mountsSettled(subjectOf(agent).sessionId)
   })
 
   ctx.on('agent/disposed', function (payload) {

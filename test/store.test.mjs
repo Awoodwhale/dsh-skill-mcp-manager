@@ -339,5 +339,38 @@ assert.equal(scopeLabel('project', { projectRoot: '/code/app' }), '项目 app')
 assert.equal(scopeLabel('session', { sessionId: 'session-1ddd81ab-cd57' }), '这条会话')
 assert.equal(scopeLabel('session'), '这条会话')
 
+// ── the guard that keeps the model's own write tools off the records ────────
+
+{
+  const { storeGuardReason } = await import(new URL('../lib/index.js', import.meta.url).href)
+  const storePath = join(scratch, 'dsh-skill-mcp-manager', 'store.json')
+  const elsewhere = join(scratch, 'notes.md')
+  // DSH 0.3.0 把参数放在 `arguments`；`args` 是旧名字，两种都要认。
+  const call = (name, args, field = 'arguments') => ({ name, [field]: args })
+  assert.match(storeGuardReason(call('write', { path: storePath }), storePath, scratch), /归设置页管理/)
+  assert.match(storeGuardReason(call('write', { file_path: storePath }, 'args'), storePath, scratch), /归设置页管理/)
+  assert.match(
+    storeGuardReason(call('write', { path: 'dsh-skill-mcp-manager/store.json' }), storePath, scratch),
+    /归设置页管理/,
+    '相对路径按这一次调用的目录解析',
+  )
+  assert.equal(storeGuardReason(call('edit', { file_path: elsewhere }), storePath, scratch), undefined)
+  assert.equal(storeGuardReason(call('bash', { command: `rm ${storePath}` }), storePath, scratch), undefined, '只拦写文件工具')
+  assert.match(
+    storeGuardReason(call('apply_patch', { patch: `*** Begin Patch\n*** Update File: dsh-skill-mcp-manager/store.json\n-x\n+y\n*** End Patch` }), storePath, scratch),
+    /归设置页管理/,
+    '补丁里的相对路径也要拦',
+  )
+  assert.match(
+    storeGuardReason(call('apply_patch', { patch: `*** Begin Patch\n*** Delete File: ${storePath}\n*** End Patch` }), storePath, scratch),
+    /归设置页管理/,
+  )
+  assert.equal(
+    storeGuardReason(call('apply_patch', { patch: '*** Begin Patch\n*** Update File: README.md\n-x\n+y\n*** End Patch' }), storePath, scratch),
+    undefined,
+    '别的文件照常放行',
+  )
+}
+
 rmSync(scratch, { recursive: true, force: true })
 console.log(`store: ${assertions} assertions passed`)

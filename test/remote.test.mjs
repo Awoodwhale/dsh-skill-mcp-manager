@@ -219,13 +219,20 @@ for (const [index, method] of RPC_ENDPOINTS.entries()) {
   assert.equal(manifest.dsh.client.platform, 'web')
   assert.equal(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-slots'), true)
   assert.equal(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-remotes'), true)
-  for (const peer of ['@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent', '@deepseek-ai/cordis']) {
-    assert.equal(typeof manifest.peerDependencies[peer], 'string', `${peer} 要在 peerDependencies 里声明`)
+  // 0.3.0 起用 engines.dsh 声明支持的 DSH 版本；宿主的 @deepseek-ai/* 由 dsh 安装提供，
+  // 不再写进 peerDependencies，否则 pnpm 会在 profile 里装第二份。
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.2', 'engines.dsh 要声明支持的 DSH 版本')
+  for (const peer of ['@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
+    assert.equal(manifest.peerDependencies?.[peer], undefined, `${peer} 交给宿主，不要声明成 peer 依赖`)
   }
+  // cordis 是宿主侧唯一还要声明的 peer：产物顶层 import 它，装成普通依赖会让 profile 里多一份。
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '^4.0.5', 'cordis 要声明成 peer 依赖')
+  assert.equal(manifest.peerDependencies.react, '^19.3.1', '客户端插件跑在 React 19 上')
+  assert.equal(typeof manifest.dependencies.yaml, 'string', '宿主侧读 skill 用的 yaml 要随包安装')
   // 插件装进 profile 之后，profile 的 node_modules 里只有插件自己；这四个包要在运行时
   // 从 dsh 的安装里取，声明成 peer 会让 pnpm 在 profile 里装第二份、并且连带缺更多包。
   for (const borrowed of ['@deepseek-ai/dsh-typert-protocol', '@deepseek-ai/dsh-scope', '@deepseek-ai/dsh-mcp-client', '@deepseek-ai/schemastery']) {
-    assert.equal(manifest.peerDependencies[borrowed], undefined, `${borrowed} 不能声明成 peer 依赖`)
+    assert.equal(manifest.peerDependencies?.[borrowed], undefined, `${borrowed} 不能声明成 peer 依赖`)
   }
   assert.equal(text('lib/index.js').includes('hostModule('), true, '宿主侧的包要用 hostModule 从 dsh 安装里取')
   assert.equal(/from '@deepseek-ai\/dsh-(typert-protocol|scope|mcp-client)'/.test(text('lib/index.js')), false, '产物里不能静态 import 这四个包')
