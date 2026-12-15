@@ -95,6 +95,10 @@ npm test             # 五个测试文件 + 两份生成物的漂移比对
 
 ## 常见坑
 
+**0.3.0 读工具名用 `getAll`。** `ctx.tools.schemas()` 在 0.3.0 已删除，MCP 页要按 `ctx.tools.getAll(scopeKey)` 过滤 `mcp__<挂载名>__` 前缀，否则永远显示 0 个工具。
+
+**挂载要等激活。** 0.3.0 的 `mcp-client` 在 `apply` 里等到连接与首批工具都发布之后才算激活。`agent/created` 监听器是串行等待的，`attachAgent()` 之后要 `await mountsSettled(sessionId)`，否则第一条消息组装时工具还没注册。
+
 **agent 上下文的依赖要 inject 拿。** 在 `agent/created` 事件里直接 `agent.ctx.skills` 会抛 `cannot get property "skills" without inject`。正确写法是 `agent.ctx.inject(['skills'], (scoped) => scoped.skills.registerProvider(...))`，返回值是可以 dispose 的 fiber。
 
 **会话 id 不要出现在界面上。** 用户看到的是会话标题；没有标题时用 `未命名会话(session-…)`。挂载标签、选择器、提示条都按这条规则。

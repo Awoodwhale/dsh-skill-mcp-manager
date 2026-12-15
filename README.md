@@ -12,7 +12,8 @@
 
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![dsh](https://img.shields.io/badge/DSH-Web%20Plugin-0f766e.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![node](https://img.shields.io/badge/node-22.19%20%7C%2024-43853d.svg)](package.json)
+[![node](https://img.shields.io/badge/node-%E2%89%A524.22.3-43853d.svg)](package.json)
+[![dsh](https://img.shields.io/badge/DSH-0.3.0%2B-0f766e.svg)](package.json)
 
 </div>
 
@@ -60,6 +61,8 @@ MCP 服务器编辑器左边填、右边即时显示挂载参数，环境变量�
 ![会话挑选](docs/images/session-picker.png)
 
 ## 安装
+
+0.2.0 起只支持 DSH 0.3.0 及以上（`engines.dsh` 为 `^0.3.0-rc.2`），并要求 Node.js 24.22.3 或更高版本。DSH 0.2.x 请继续用 0.1.x 的版本。
 
 先确认本机能跑 `dsh`。下面的命令用 `web` profile，换成自己的即可。
 

@@ -2,6 +2,19 @@
 
 版本从 0.1.0 重新起算。0.1.0 之后的段落记录首次发布前的开发过程；0.1.0 这一条写的是第一次发布时插件已有的全部能力。
 
+## 0.2.0
+
+适配 DSH 0.3.0。0.3.0 删掉或换了下面这些面，旧版本装上去会被直接拒绝加载，功能也会在几个地方失效：
+
+- 版本声明改用 `engines.dsh`（`^0.3.0-rc.2`），Node 要求跟随 DSH 提到 24.22.3 或更高。宿主的 `@deepseek-ai/*` 不再写进 `peerDependencies`：那些范围不匹配 0.3.0，pnpm 还会在 profile 里再装一份，插件加载时读到的就不是宿主那一份。
+- 读 MCP 工具名改用 `ctx.tools.getAll(scope)`：0.3.0 删掉了 `ctx.tools.schemas()`，不改的话 MCP 页永远显示 0 个工具。
+- 取工作目录改用 `workingDirectory.defaultDirectory`：0.3.0 的 `workingDirectory.current()` 已移除。
+- 会话挑选重新能读到标题与目录：0.3.0 的投影缓存从 `{ header }` 变成 `{ version, record: { identity, rows } }`，标题在 `rows.titleSnapshot` 里。此前在 0.3.0 下列表里全是「未命名会话」。
+- 新会话的第一条消息就能看见 MCP 工具：0.3.0 的 `mcp-client` 要等连接与首批工具都发布完才算激活，`agent/created` 监听器现在等这一步结束再从创建流程返回，工具赶在第一轮请求之前注册好。
+- 客户端按 React 19 声明（`react ^19.3.1`）；`dsh.client` 的四个注入项照旧，槽位契约（`settings.section`、`sidebar.panellist`、`conversation.view`、`conversation.input.left`、`plugins.bundle.config`、`shell.overlay`、`main`）在 0.3.0 里没有变。
+
+在 DSH 0.3.0-rc.2 上逐项验证过：宿主加载与 `skillMcpManager` 远程、技能开关（关掉的技能从模型清单里消失、同名占位仍然压住宿主自带的目录读取器）、MCP 服务器连接与工具调用、两个设置页、两个侧边栏面板、两个对话页 tab、输入框的临时开关、插件详情页的显示位置开关。0.2.x 仍请用 0.1.x。
+
 ## 0.1.11
 
 - 页面加载时浏览器控制台不再报 `locale subscriber crashed: ReferenceError: Cannot access 'localePrefs' before initialization`：locale 服务在远程挂载完成之前就会通知订阅者，订阅回调读的偏好现在先于订阅声明。

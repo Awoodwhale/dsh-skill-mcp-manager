@@ -12,7 +12,8 @@
 
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![dsh](https://img.shields.io/badge/DSH-Web%20Plugin-0f766e.svg)](https://github.com/deepseek-ai/deepseek-harness)
-[![node](https://img.shields.io/badge/node-22.19%20%7C%2024-43853d.svg)](package.json)
+[![node](https://img.shields.io/badge/node-%E2%89%A524.22.3-43853d.svg)](package.json)
+[![dsh](https://img.shields.io/badge/DSH-0.3.0%2B-0f766e.svg)](package.json)
 
 </div>
 
@@ -60,6 +61,8 @@ The conversation skill page asks for a conversation first and orders the list by
 ![Choosing a conversation](docs/images/session-picker.png)
 
 ## Install
+
+Version 0.2.0 and later supports DSH 0.3.0 and above only (`engines.dsh` is `^0.3.0-rc.2`) and requires Node.js 24.22.3 or newer. On DSH 0.2.x keep using the 0.1.x line.
 
 Make sure `dsh` runs on this machine. The commands below use the `web` profile; put your own in its place.
 
