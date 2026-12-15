@@ -67,12 +67,14 @@ MCP 服务器编辑器左边填、右边即时显示挂载参数，环境变量�
 先确认本机能跑 `dsh`。下面的命令用 `web` profile，换成自己的即可。
 
 ```bash
-# npm 上的包
-dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager
+# npm 上的包（带上版本号，见下面的说明）
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0
 
 # 或者这个仓库的本地副本（先在仓库里跑 npm install，prepare 会构建出 lib/）
 dsh plugin --profile web add /absolute/path/to/dsh-skill-mcp-manager
 ```
+
+版本号要写全：pnpm 默认会跳过刚发布不到一段时间的版本，只写包名时可能装到上一个版本，而那个版本会被 DSH 0.3.0 拒绝加载。脚本 `scripts/install.sh` 会自动带上当前检出的版本号。
 
 仓库里带一个脚本，省掉记路径：
 
@@ -82,7 +84,7 @@ bash scripts/install.sh my-profile           # 换个 profile
 bash scripts/install.sh web .                # 用这个仓库（本地开发）
 ```
 
-装完**重启一次 `dsh web`**。profile 的 bundle 行只在启动时读，不重启等于没装。
+用 `dsh plugin` 装完**重启一次 `dsh web`**：profile 的 bundle 行只在启动时读，不重启等于没装。在插件页里点安装的话当场生效，不用重启。
 
 重启后设置左栏多出 **SKILL管理** 与 **MCP管理** 两项。想确认它真的加载了：
 
@@ -93,8 +95,8 @@ cat ~/.dsh/dsh-skill-mcp-manager/state.json
 里面写着这次加载的时间、产物的绝对路径、插件版本、是本地副本还是 npm 安装、记录文件位置，以及当前的挂载数（每条会话一个技能供应商，加上每个已连接的 MCP 服务器）。
 
 ```bash
-dsh plugin --profile web update @awoodwhale/dsh-skill-mcp-manager   # 升级
-dsh plugin --profile web remove @awoodwhale/dsh-skill-mcp-manager   # 卸载，记录文件与技能文件都留在原地
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0   # 升级：写上要装的版本
+dsh plugin --profile web remove @awoodwhale/dsh-skill-mcp-manager      # 卸载，记录文件与技能文件都留在原地
 ```
 
 ## 使用

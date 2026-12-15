@@ -8,8 +8,11 @@
 set -euo pipefail
 
 PROFILE="${1:-web}"
-TARGET="${2:-@awoodwhale/dsh-skill-mcp-manager}"
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# pnpm 默认跳过刚发布不久的版本（minimumReleaseAge），不写版本号会解析到上一个版本，
+# 那个版本会被 0.3.0 的宿主拒绝，所以这里带上这个检出自己的版本号。
+PACKAGE_VERSION="$(node -e "try{process.stdout.write(require('${PLUGIN_DIR}/package.json').version)}catch{process.stdout.write('')}" 2>/dev/null || true)"
+TARGET="${2:-@awoodwhale/dsh-skill-mcp-manager${PACKAGE_VERSION:+@${PACKAGE_VERSION}}}"
 
 if ! command -v dsh >/dev/null 2>&1; then
   echo "dsh not found on PATH — install DeepSeek Harness first." >&2
@@ -69,6 +72,6 @@ Skills and MCP servers live in one file, shared by every profile unless you over
 
 Later, from the same profile:
 
-    dsh plugin --profile ${PROFILE} update @awoodwhale/dsh-skill-mcp-manager    # upgrade
+    dsh plugin --profile ${PROFILE} add @awoodwhale/dsh-skill-mcp-manager@<version>   # upgrade
     dsh plugin --profile ${PROFILE} remove @awoodwhale/dsh-skill-mcp-manager    # uninstall (the record stays)
 TIP
