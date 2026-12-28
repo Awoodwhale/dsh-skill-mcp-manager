@@ -69,7 +69,7 @@ Scope
 
 服务器记录跟着作用域走，连接由宿主启动。挂载流程是：对一个会话，按 会话 → 项目 → 全局 收集服务器记录，同名只取最近的一层，然后逐个连接，注册到那个 agent 的工具层。
 
-0.3.0 的 `mcp-client` 要等连接与首批工具都发布完才算激活，所以 `agent/created` 里挂完之后会等这一步结束再返回：会话的第一条消息就带着这些工具。工具名从 `ctx.tools.getAll(scope)` 里按 `mcp__<挂载名>__` 前缀读，`schemas()` 在 0.3.0 已不存在。
+0.3.0 的 `mcp-client` 要等连接与首批工具都发布完才算激活，所以 `agent/created` 里挂完之后会等这一步结束再返回：会话的第一条消息就带着这些工具。工具名在 0.4.0 下优先从 `ctx.tools.registrations.getAll(scope)` 按 `mcp__<挂载名>__` 前缀读取（兼容原生与 PTC 两种预设），在 0.3.0 下回退到 `ctx.tools.getAll(scope)`。
 
 因此同一条会话能临时拿掉某个服务器——它没有被放进这一轮的连接集合。
 
@@ -94,7 +94,7 @@ Scope
 
 ## 6. 远程调用
 
-宿主把 `CapabilitiesService extends TypertRemoteService` 挂在服务名 `skillMcpManager` 上，页面这边 `await ctx.remote.$mount(RPC_REMOTE)` 之后 `ctx.get('remote.skillMcpManager')` 拿到客户端对象。
+宿主把 `CapabilitiesService extends TypertRemoteService` 挂在服务名 `skillMcpManager` 上，页面这边 `await ctx.remote.$mount(RPC_REMOTE)` 之后通过 `ctx.get('remote:skillMcpManager')` 拿到客户端对象。
 
 返回值有两种形状：直接的值，或者 `{ ok: true, value }` / `{ ok: false, error }` 信封。`unwrap` 统一展开，失败抛错，`call` 再把它变成 `{ error: string }` 交给调用点。调用有 20 秒上限，传输层卡住时页面不会一直转圈。
 

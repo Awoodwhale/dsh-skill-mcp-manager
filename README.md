@@ -62,19 +62,19 @@ MCP 服务器编辑器左边填、右边即时显示挂载参数，环境变量�
 
 ## 安装
 
-0.2.0 起只支持 DSH 0.3.0 及以上（`engines.dsh` 为 `^0.3.0-rc.2`），并要求 Node.js 24.22.3 或更高版本。DSH 0.2.x 请继续用 0.1.x 的版本。
+0.3.0 起适配 DSH `0.3.0` 与 `0.4.0`（`engines.dsh` 为 `^0.3.0-rc.2 || ^0.4.0-rc.1`），要求 Node.js 24.22.3 或更高版本。DSH 0.2.x 请继续用 0.1.x 的版本。
 
 先确认本机能跑 `dsh`。下面的命令用 `web` profile，换成自己的即可。
 
 ```bash
 # npm 上的包（带上版本号，见下面的说明）
-dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.3.0
 
 # 或者这个仓库的本地副本（先在仓库里跑 npm install，prepare 会构建出 lib/）
 dsh plugin --profile web add /absolute/path/to/dsh-skill-mcp-manager
 ```
 
-版本号要写全：pnpm 默认会跳过刚发布不到一段时间的版本，只写包名时可能装到上一个版本，而那个版本会被 DSH 0.3.0 拒绝加载。脚本 `scripts/install.sh` 会自动带上当前检出的版本号。
+版本号要写全：pnpm 默认会跳过刚发布不到一段时间的版本，只写包名时可能装到上一个版本，而那个版本会被新版本 DSH 拒绝加载。脚本 `scripts/install.sh` 会自动带上当前检出的版本号。
 
 仓库里带一个脚本，省掉记路径：
 
@@ -95,7 +95,7 @@ cat ~/.dsh/dsh-skill-mcp-manager/state.json
 里面写着这次加载的时间、产物的绝对路径、插件版本、是本地副本还是 npm 安装、记录文件位置，以及当前的挂载数（每条会话一个技能供应商，加上每个已连接的 MCP 服务器）。
 
 ```bash
-dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0   # 升级：写上要装的版本
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.3.0   # 升级：写上要装的版本
 dsh plugin --profile web remove @awoodwhale/dsh-skill-mcp-manager      # 卸载，记录文件与技能文件都留在原地
 ```
 

@@ -9,7 +9,7 @@ export const RPC_PACKAGE = '@awoodwhale/dsh-skill-mcp-manager'
 
 /**
  * The cordis service name the host registers (super(ctx, 'skillMcpManager')) and the namespace the
- * browser half reads (ctx.get('remote.skillMcpManager')). It is NOT the package name: filling these two
+ * browser half reads (ctx.get('remote:skillMcpManager')). It is NOT the package name: filling these two
  * fields with the package name mounts the namespace under a key nothing ever looks up.
  */
 export const RPC_SERVICE = 'skillMcpManager'

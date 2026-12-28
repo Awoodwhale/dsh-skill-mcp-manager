@@ -95,7 +95,7 @@ npm test             # 五个测试文件 + 两份生成物的漂移比对
 
 ## 常见坑
 
-**0.3.0 读工具名用 `getAll`。** `ctx.tools.schemas()` 在 0.3.0 已删除，MCP 页要按 `ctx.tools.getAll(scopeKey)` 过滤 `mcp__<挂载名>__` 前缀，否则永远显示 0 个工具。
+**0.4.0 读工具名优先用 `registrations.getAll`。** `ctx.tools.getAll(scopeKey)` 在 0.4.0 会走当前选中的根工具注册表，PTC 预设下只返回 `run_code`；优先读 `ctx.tools.registrations.getAll(scopeKey)`，再回退到 `ctx.tools.getAll(scopeKey)`，按 `mcp__<挂载名>__` 前缀过滤。
 
 **挂载要等激活。** 0.3.0 的 `mcp-client` 在 `apply` 里等到连接与首批工具都发布之后才算激活。`agent/created` 监听器是串行等待的，`attachAgent()` 之后要 `await mountsSettled(sessionId)`，否则第一条消息组装时工具还没注册。
 

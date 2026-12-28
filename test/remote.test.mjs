@@ -221,7 +221,9 @@ for (const [index, method] of RPC_ENDPOINTS.entries()) {
   assert.equal(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-remotes'), true)
   // 0.3.0 起用 engines.dsh 声明支持的 DSH 版本；宿主的 @deepseek-ai/* 由 dsh 安装提供，
   // 不再写进 peerDependencies，否则 pnpm 会在 profile 里装第二份。
-  assert.equal(manifest.engines.dsh, '^0.3.0-rc.2', 'engines.dsh 要声明支持的 DSH 版本')
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.2 || ^0.4.0-rc.1', 'engines.dsh 要声明支持的 DSH 0.3 与 0.4 版本')
+  assert.equal(text('lib/client.js').includes('remote:skillMcpManager'), true, '客户端使用 0.4 的冒号关联服务键名读取远程命名空间')
+  assert.equal(text('lib/index.js').includes('registrations?.getAll'), true, '读取 MCP 工具名时优先读 registrations.getAll 以覆盖 PTC 预设')
   for (const peer of ['@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
     assert.equal(manifest.peerDependencies?.[peer], undefined, `${peer} 交给宿主，不要声明成 peer 依赖`)
   }

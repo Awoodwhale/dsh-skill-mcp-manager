@@ -1,6 +1,6 @@
 {
   "name": "@awoodwhale/dsh-skill-mcp-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Skills and MCP server management for DeepSeek Harness (DSH) at global, project, and session scope — one page for skills and one for MCP servers, a sidebar entry for each, temporary toggles in the composer, and a conversation tab for each, so what the model can see is decided where you work.",
   "repository": {
     "type": "git",
@@ -67,7 +67,7 @@
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24.22.3",
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   },
   "scripts": {
     "build": "npm run generate:remote && npm run generate:logos && tsc -p tsconfig.json && esbuild src/client.ts --bundle --format=iife --platform=browser --target=es2020 --outfile=lib/client.js --log-level=warning",

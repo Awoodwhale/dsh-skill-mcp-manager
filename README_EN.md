@@ -62,19 +62,19 @@ The conversation skill page asks for a conversation first and orders the list by
 
 ## Install
 
-Version 0.2.0 and later supports DSH 0.3.0 and above only (`engines.dsh` is `^0.3.0-rc.2`) and requires Node.js 24.22.3 or newer. On DSH 0.2.x keep using the 0.1.x line.
+Version 0.3.0 and later supports DSH `0.3.0` and `0.4.0` (`engines.dsh` is `^0.3.0-rc.2 || ^0.4.0-rc.1`) and requires Node.js 24.22.3 or newer. On DSH 0.2.x keep using the 0.1.x line.
 
 Make sure `dsh` runs on this machine. The commands below use the `web` profile; put your own in its place.
 
 ```bash
 # the package on npm (pin the version, see below)
-dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.3.0
 
 # or a local copy of this repository (run npm install inside it first; prepare builds lib/)
 dsh plugin --profile web add /absolute/path/to/dsh-skill-mcp-manager
 ```
 
-Pin the version. pnpm skips releases younger than its minimum release age by default, so a bare package name can resolve to the previous version, which DSH 0.3.0 refuses to load. `scripts/install.sh` adds the version of the checkout it runs from.
+Pin the version. pnpm skips releases younger than its minimum release age by default, so a bare package name can resolve to the previous version, which newer DSH releases refuse to load. `scripts/install.sh` adds the version of the checkout it runs from.
 
 The repository ships a script that saves you the path:
 
@@ -95,7 +95,7 @@ cat ~/.dsh/dsh-skill-mcp-manager/state.json
 It records when this load happened, the absolute path of the artifact, the plugin version, whether it is a local copy or an npm install, where the record file sits, and how many mounts are live (one skill provider per conversation, plus one per connected MCP server).
 
 ```bash
-dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.2.0   # upgrade: name the version to install
+dsh plugin --profile web add @awoodwhale/dsh-skill-mcp-manager@0.3.0   # upgrade: name the version to install
 dsh plugin --profile web remove @awoodwhale/dsh-skill-mcp-manager   # uninstall; records and skill files stay where they are
 ```
 

@@ -986,8 +986,10 @@ export function apply(ctx, config = {}) {
   const toolNamesFor = (mountName, sessionId = '') => {
     try {
       const scopeKey = sessionId === '' ? undefined : scopeKeys.get(sessionId)
-      // 0.3.0 起工具注册表只公开 get/getAll；schemas() 已移除。
-      const definitions = ctx.tools?.getAll?.(scopeKey) ?? []
+      // 0.4.0 的 ctx.tools.getAll(scope) 走当前选中的工具根注册表，在 PTC 预设下只返回 run_code；
+      // 优先读取 ctx.tools.registrations.getAll(scope) 以覆盖原生与 PTC 两种预设，旧宿主回退到 getAll。
+      const registered = ctx.tools?.registrations?.getAll?.(scopeKey)
+      const definitions = Array.isArray(registered) ? registered : (ctx.tools?.getAll?.(scopeKey) ?? [])
       const prefix = `mcp__${mountName}__`
       return definitions.filter((tool) => typeof tool?.name === 'string' && tool.name.startsWith(prefix)).map((tool) => tool.name)
     } catch {

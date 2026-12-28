@@ -2,6 +2,16 @@
 
 版本从 0.1.0 重新起算。0.1.0 之后的段落记录首次发布前的开发过程；0.1.0 这一条写的是第一次发布时插件已有的全部能力。
 
+## 0.3.0
+
+适配 DSH `0.4.0-rc.1`，同时保持兼容 DSH 0.3.x：
+
+- `engines.dsh` 扩展为 `^0.3.0-rc.2 || ^0.4.0-rc.1`，解除 0.4.0 宿主在安装与启动阶段的版本拦截。
+- 读取 MCP 工具名优先使用 `ctx.tools.registrations.getAll(scope)`，在 DSH 0.4.0 的 PTC（代码执行）预设会话下也能准确列出 `mcp__<挂载名>__*` 工具（旧宿主回退到 `ctx.tools.getAll(scope)`）。
+- 客户端按照 Cordis 0.4 关联服务键名规范改用 `ctx.get('remote:skillMcpManager')`，并保留对旧键名 `remote.skillMcpManager` 的兼容。
+
+已在本机 DSH `0.4.0-rc.1` 隔离 profile 上验证：宿主加载、`skillMcpManager` 远程调用、技能开关与同名占位隐藏、`standard` / `ptc` 预设下的 MCP 服务器连接与工具数统计、设置两页、插件详情页配置与输入框临时开关。
+
 ## 0.2.0
 
 适配 DSH 0.3.0。0.3.0 删掉或换了下面这些面，旧版本装上去会被直接拒绝加载，功能也会在几个地方失效：

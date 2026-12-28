@@ -3493,7 +3493,7 @@ window.__ModuleLoader__.load({
       // The remote namespace only exists once the mount settles; registering the page
       // before that would hand every visitor an empty api and no way to recover.
       await ctx.remote.$mount(RPC_REMOTE)
-      capturedApi = ctx.get('remote.skillMcpManager')
+      capturedApi = ctx.get('remote:skillMcpManager') ?? ctx.get('remote.skillMcpManager')
       if (capturedApi === undefined) {
         throw new Error(t('notice.remoteMissing'))
       }
