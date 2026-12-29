@@ -1,36 +1,34 @@
 # SKILL and MCP Manager
 
-This plugin puts "what the model can see and connect to for this turn" on the screen, managed separately at global, project, and session scope. The settings page carries a skills page and an MCP page; each half also has a sidebar entry, a conversation tab, and a temporary switch in the composer. Every optional surface is toggled one by one under `Places` in the page header.
+This plugin manages which skills and MCP servers are visible to the model across global, project, and session scopes. Settings provides dedicated **SKILL manager** and **MCP manager** pages, paired with optional sidebar icons, conversation tabs, and a per-turn pill button in the composer. Optional entry points can be toggled at runtime under **Places** or on this plugin detail page.
 
 ## Three scopes
 
-| Scope | Reaches | Where it lives in the record |
-| --- | --- | --- |
-| Global | every session on this machine | `global` |
-| Project | every session under one project directory | `projects[project root]` |
-| Session | this one conversation | `sessions[session id]` |
+| Scope | Coverage | Record path |
+|---|---|---|
+| Global | Every conversation on this machine | `global` |
+| Project | Every conversation under the same project root | `projects[project root]` |
+| Session | Only the selected conversation | `sessions[session id]` |
 
-When the same name appears at more than one scope, the nearest one decides: session over project, project over global. Turning the nearest copy off removes the name from the current scope entirely; a farther scope does not take it back.
+When the same skill or MCP server name appears in multiple scopes, the nearer scope wins (`session > project > global`). Disabling a name in a nearer scope hides it across that scope without falling back to farther layers.
 
-## Skills
+## Skill management
 
-Skills are grouped by the agent whose directory holds them, and the groups come from directories on disk. `$DSH_HOME/skills`, `~/.agents/skills`, `.dsh/skills`, and `.agents/skills` are read by the host itself. Directories belonging to Claude Code, Codex, Gemini, Cursor, Copilot, OpenCode, Windsurf, Trae, Qoder, Roo, CodeBuddy, WorkBuddy, and OpenClaw are discovered by convention and hidden while absent. Beyond those, any directory can be added as a source.
+Skills are grouped by local agent directory across 15 built-in sources (DSH, Shared Agent, Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, OpenCode, Windsurf, Trae, Qoder, Roo Code, CodeBuddy, WorkBuddy, and OpenClaw), with automatic discovery of existing directories plus support for custom absolute directory paths.
 
-- A source can be switched off as a whole, or single skills inside it can be switched off. Turning a few on inside a disabled group lights the source up.
-- Creating a skill writes into the chosen source, either as one directory per skill or one file per skill; the full SKILL.md and its path are shown before writing.
-- Renaming in the editor renames the directory; the description and the body go straight into SKILL.md.
-- Deleting removes the directory or the file, and the confirmation names exactly what goes away.
+- Toggle an entire source group or individual skills; individual skills can still be turned on inside a disabled group.
+- Create directory-based (`<name>/SKILL.md`) or single-file (`<name>.md`) skills, edit metadata and body in place, rename with full directory move, and delete with explicit confirmation.
+- Disabling never modifies files on disk: it publishes a higher-ranked non-invocable placeholder of the same name so both the model catalog and slash menu hide it consistently.
 
-Switching off never touches a file on disk: it only decides whether the model can see the skill. Every disabled name leaves a placeholder of the same name in its own layer, with both invocation flags off and one rank ahead of its own source; the registry de-duplicates by name and keeps the one ranked ahead, so the name disappears from the model's list and from the slash menu together.
+## MCP server management
 
-## MCP servers
+MCP servers follow the same three-layer scope precedence and support both local process (`stdio`) and remote HTTP (`streamable-http`) transports. The plugin mounts and detaches connections per scope while the host manages `stdio` process lifecycles. Active sessions connect upon saving and list connected tools as `mcp__<mountName>__<toolName>` across both standard and PTC presets on DSH 0.4.0; inactive sessions show `Session not started` until the first message activates the agent.
 
-Servers follow the same scopes, and the nearest scope wins for a given name. Two transports are supported: a local process (command plus arguments, started and stopped by the plugin) and HTTP (an endpoint already running). Saving connects immediately; the card shows the tool count and tool names, and tools reach the model under the `mcp__mount__` prefix (the mount name is the server name, or the `serverName` shown in the editor preview when the name holds characters the host does not accept). Disabling or deleting closes the process and the connection together.
+## Per-turn temporary switches
 
-## What one message carries
+The **Abilities** button at the bottom left of the composer applies only to the next message in the current conversation, overriding project and global settings, and resets automatically when the turn finishes.
 
-The `Abilities` button at the lower left of the composer opens the list of every skill and server this conversation can see, grouped by source. What is switched off there applies to that turn only and reverts afterwards. It sits nearer than project and global, and it is how you free up context or swap a server for one message.
+## Storage and companion plugin
 
-## The record file
-
-Every switch and every custom directory lives in `~/.dsh/dsh-skill-mcp-manager/store.json`. The settings page owns that file; after editing it by hand, refresh the page to read it again.
+- All preferences and configurations live in `~/.dsh/dsh-skill-mcp-manager/store.json`, protected by a host write guard against model tool edits.
+- For managing workspace- and session-scoped system prompt personas alongside your skills and MCP tools, pair this plugin with [dsh-agent-persona](https://github.com/Awoodwhale/dsh-agent-persona).

@@ -1,43 +1,41 @@
 # 仓库说明
 
-这是 `dsh-skill-mcp-manager` 这个 DSH 插件的源码仓库。仓库里没有第三方生成物，唯一的来源是 `src/`，其余都是它的构建结果或辅助材料。
+本仓库为 DeepSeek Harness（DSH）插件 `@awoodwhale/dsh-skill-mcp-manager` 的源码工程，全部核心逻辑位于 `src/` 目录，构建产物与生成文件均可由脚本复现。
 
-## 目录
+## 目录结构
 
-| 路径 | 是什么 |
+| 路径 | 说明 |
 |---|---|
-| `src/` | 源码。`index.ts` 是宿主半边，`client.ts` 是浏览器半边，`endpoints.ts` 是远程面唯一来源，`store.ts`/`sources.ts`/`plan.ts`/`skills.ts` 是纯逻辑，`remote.ts`/`typert.ts`/`logos.ts` 是生成物 |
-| `lib/` | 构建产物，不进 git。由 `npm run build` 产出，`main` 与 `exports` 指向这里 |
-| `assets/` | 图标源。`icon.svg` 是插件列表与设置页用的图标，`branding/banner.jpg` 是文档头图，`logos/*.svg` 是十个品牌的单色图标（WorkBuddy 与 CodeBuddy 共用同一个） |
-| `scripts/` | `generate-remote.mjs` 由端点表生成两份描述文件，`generate-logos.mjs` 由图标源生成 `src/logos.ts`，`install.sh` 把插件装进一个 profile |
-| `test/` | 五个测试文件与一个零依赖的 MCP stdio 服务（`test/fixture/mcp-server.mjs`） |
-| `docs/` | 面向开发者的说明：`architecture.md` 讲结构，`development.md` 讲怎么跑、怎么改、哪里容易踩到问题，`images/` 是 README 用的截图 |
-| `.github/workflows/ci.yml` | 每个提交跑两个任务：Node 22 与 24 上的构建与测试，以及打包冒烟 |
+| `src/` | 源码目录：`index.ts` 为宿主插件，`client.ts` 为浏览器客户端，`endpoints.ts` 为远程端点唯一来源，`store.ts`、`sources.ts`、`plan.ts`、`skills.ts` 为离线纯逻辑模块，`remote.ts`、`typert.ts`、`logos.ts` 为脚本生成产物 |
+| `lib/` | `npm run build` 产出的构建目录，不提交到 Git，`package.json` 的 `main` 与 `exports` 指向此处 |
+| `assets/` | `icon.svg` 与 `icon-256.png` 为插件列表与市场图标，`branding/banner.jpg` 为打包内置横幅，`logos/*.svg` 为 10 个品牌的单色图标（WorkBuddy 复用 CodeBuddy 图标） |
+| `locale/` | 插件列表与详情页元信息（`zh.json`、`en.json`） |
+| `scripts/` | `generate-remote.mjs` 生成远程描述符与清单，`generate-logos.mjs` 生成 `src/logos.ts`，`install.sh` 负责安装到指定 profile |
+| `test/` | 五个离线测试套件与零依赖 MCP stdio 测试服务 `test/fixture/mcp-server.mjs` |
+| `docs/` | 架构说明（`architecture.md`）、开发指南（`development.md`）、插件详情页文案（`plugin-zh.md`、`plugin-en.md`）、界面截图（`images/`）与展示信息图（`showcase/`） |
+| `screenshots.json` | 插件市场截图索引 |
+| `AGENTS.md` / `CLAUDE.md` | 仓库开发规范与 AI 协作指引 |
+| `.github/workflows/` | `ci.yml` 在 Node 24 与 26 上执行构建、生成物一致校验、类型检查、测试与打包冒烟；`release.yml` 在发布 GitHub Release 后通过 OIDC 自动发布到 npm |
 
-## 三条不许破的规矩
+## 核心约定
 
-**`src/remote.ts` 与 `src/typert.ts` 不要手改。** 它们是 `src/endpoints.ts` 的投影，`npm test` 与 CI 都会重新生成一次再比对，改错或漏改都会让检查失败。要加方法，就去 `endpoints.ts` 里加一行。
+1. 禁止手动修改 `src/remote.ts` 与 `src/typert.ts`：它们由 `src/endpoints.ts` 生成，`npm test` 与 CI 会重新生成并逐字节比对。增删方法只需编辑 `src/endpoints.ts` 并运行 `npm run generate:remote`。
+2. 禁止手动修改 `src/logos.ts`：它由 `assets/logos/*.svg` 生成，要求每个 SVG 恰好包含一条 `path` 且 `viewBox` 为 `0 0 24 24`。增改图标后运行 `npm run generate:logos`。
+3. 界面展示禁止直接暴露裸会话 ID：统一显示会话标题，无标题时显示 `未命名会话(session-…)`。
 
-**`src/logos.ts` 不要手改。** 它由 `assets/logos/*.svg` 生成，每个图标必须恰好一条 `path` 且 `viewBox` 是 `0 0 24 24`。加新图标就放一个新 svg 进去再生成。
+## 提交与发布
 
-**界面不出现会话 id。** 会话是给人看的，标签用标题；没有标题时是 `未命名会话(session-…)`。挂载标签、选择器、提示条都按这条规则走。
-
-## 提交之前
+提交前必须通过全部本地校验：
 
 ```bash
 npm run build && npm run typecheck && npm test
 ```
 
-三条都过再提交。改了 `endpoints.ts` 或 `assets/logos/` 却忘了生成，第三条里的 `--check` 会失败并指出该重新生成哪一份。
+版本发布通过推送标签并创建 GitHub Release 触发 `.github/workflows/release.yml` 自动发布至 npm，完整步骤见 [development.md](./development.md)。
 
-版本号、改动记录写在 `package.json` 与 `CHANGELOG.md` 里，两者同步更新。
+## 文档与配套项目导航
 
-## 发布
-
-推一条 GitHub Release 就发一次 npm。完整步骤（提版本、打标签、`gh release create`、等 registry 可见、装进干净 profile 复验）写在 `docs/development.md` 的「发布」一节。
-
-## 与其他仓库的关系
-
-- 安装与使用说明在根目录 `README.md`，面向使用者。
-- 想改这个插件，从 `docs/development.md` 开始。
-- 想知道为什么这样设计，看 `docs/architecture.md`。
+- 使用与安装说明见根目录 [README.md](../README.md) 与 [README_EN.md](../README_EN.md)。
+- 代码结构与实现原理见 [architecture.md](./architecture.md)。
+- 本地调试、测试与发布流程见 [development.md](./development.md)。
+- 若需在工作区与会话维度管理 AI 系统提示词人设，可搭配使用姐妹插件 [dsh-agent-persona](https://github.com/Awoodwhale/dsh-agent-persona)。
